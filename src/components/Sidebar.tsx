@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { UserButton, useUser } from '@clerk/nextjs';
 
 const navItems = [
   { href: '/dashboard', icon: '⬡', label: 'Dashboard' },
@@ -10,6 +11,7 @@ const navItems = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const { user } = useUser();
 
   return (
     <aside className="sidebar">
@@ -38,11 +40,13 @@ export default function Sidebar() {
       </nav>
 
       <div className="sidebar-footer">
-        <div className="sidebar-user">
-          <div className="sidebar-avatar">A</div>
+        <div className="sidebar-user" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px' }}>
+          <UserButton />
           <div>
-            <div className="sidebar-user-name">Alex Johnson</div>
-            <div className="sidebar-user-role">Personal Account</div>
+            <div className="sidebar-user-name">{user?.firstName || 'Welcome'} {user?.lastName || ''}</div>
+            <div className="sidebar-user-role" style={{ fontSize: '11px', color: 'var(--outline)' }}>
+              {user?.primaryEmailAddress?.emailAddress || 'Personal Account'}
+            </div>
           </div>
         </div>
       </div>

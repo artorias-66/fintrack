@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useState, useEffect } from 'react';
+import { useUser } from '@clerk/nextjs';
 import Sidebar from '@/components/Sidebar';
 import KpiCard from '@/components/KpiCard';
 import InsightCard from '@/components/InsightCard';
@@ -38,6 +39,8 @@ function getShortDate(): string {
 }
 
 export default function DashboardPage() {
+  const { user } = useUser();
+  const firstName = user?.firstName || 'Welcome';
   const { transactions, summary, isLoaded, error } = useTransactions();
   const insights = generateInsights(summary, transactions);
 
@@ -80,7 +83,7 @@ export default function DashboardPage() {
         {/* Header */}
         <div className="page-header">
           <div>
-            <h1 className="page-title">{greeting ? `${greeting}, Alex 👋` : 'Welcome, Alex 👋'}</h1>
+            <h1 className="page-title">{greeting ? `${greeting}, ${firstName} 👋` : `${firstName} 👋`}</h1>
             <p className="page-subtitle">
               Here&apos;s your financial overview {monthLabel ? `for ${monthLabel}` : ''}
             </p>

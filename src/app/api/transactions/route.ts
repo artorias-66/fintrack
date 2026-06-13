@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql, { initDb } from '@/lib/db';
 import { Transaction } from '@/lib/types';
+import { auth } from '@clerk/nextjs/server';
 
 // Never statically pre-render — always run at request time
 export const dynamic = 'force-dynamic';
@@ -9,12 +10,18 @@ export const dynamic = 'force-dynamic';
 // Returns all transactions ordered by date (newest first), then by created_at.
 export async function GET() {
   try {
-    await initDb();
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    await initDb(userId);
 
     const rows = await sql<Transaction[]>`
       SELECT id, amount, category, type, date, note,
              created_at AS "createdAt"
       FROM   transactions
+      WHERE  user_id = ${userId}
       ORDER  BY date DESC, created_at DESC
     `;
 
@@ -32,7 +39,12 @@ export async function GET() {
 // Inserts a new transaction. Expects JSON body matching the Transaction type.
 export async function POST(request: NextRequest) {
   try {
-    await initDb();
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    await initDb(userId);
 
     const body = await request.json() as Transaction;
     const { id, amount, category, type, date, note, createdAt } = body;
@@ -52,9 +64,10 @@ export async function POST(request: NextRequest) {
     }
 
     const [row] = await sql<Transaction[]>`
-      INSERT INTO transactions (id, amount, category, type, date, note, created_at)
+      INSERT INTO transactions (id, user_id, amount, category, type, date, note, created_at)
       VALUES (
         ${id},
+        ${userId},
         ${amount},
         ${category},
         ${type},
