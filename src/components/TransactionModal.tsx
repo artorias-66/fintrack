@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { Transaction, TransactionType, Category, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '@/lib/types';
-import { generateId } from '@/lib/storage';
+import { generateId } from '@/hooks/useTransactions';
 
 interface TransactionModalProps {
   onSave: (transaction: Transaction) => void;

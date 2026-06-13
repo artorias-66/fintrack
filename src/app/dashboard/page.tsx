@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
 import KpiCard from '@/components/KpiCard';
 import InsightCard from '@/components/InsightCard';
@@ -17,10 +18,6 @@ function formatINR(amount: number): string {
   return `₹${Math.abs(amount).toLocaleString('en-IN')}`;
 }
 
-function getCurrentMonthLabel(): string {
-  return new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-}
-
 function getGreeting(): string {
   const hour = new Date().getHours();
   if (hour < 12) return 'Good Morning';
@@ -28,9 +25,32 @@ function getGreeting(): string {
   return 'Good Evening';
 }
 
+function getCurrentMonthLabel(): string {
+  return new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+}
+
+function getShortDate(): string {
+  return new Date().toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+  });
+}
+
 export default function DashboardPage() {
-  const { transactions, summary, isLoaded } = useTransactions();
+  const { transactions, summary, isLoaded, error } = useTransactions();
   const insights = generateInsights(summary, transactions);
+
+  // Client-only date state — prevents hydration mismatch from Date.now()
+  const [greeting, setGreeting] = useState('');
+  const [monthLabel, setMonthLabel] = useState('');
+  const [shortDate, setShortDate] = useState('');
+
+  useEffect(() => {
+    setGreeting(getGreeting());
+    setMonthLabel(getCurrentMonthLabel());
+    setShortDate(getShortDate());
+  }, []);
 
   const { totalIncome, totalExpense, netBalance, topSpendingCategory, categoryBreakdown } = summary;
 
@@ -38,12 +58,31 @@ export default function DashboardPage() {
     <div className="app-layout">
       <Sidebar />
       <main className="main-content">
+        {/* DB Error Banner */}
+        {error && (
+          <div style={{
+            padding: '12px 20px',
+            marginBottom: '24px',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--error-bg)',
+            border: '1px solid rgba(248,113,113,0.3)',
+            color: 'var(--error)',
+            fontSize: '13px',
+            fontWeight: 500,
+            display: 'flex',
+            gap: '10px',
+            alignItems: 'center',
+          }}>
+            <span>🔴</span>
+            <span>{error}</span>
+          </div>
+        )}
         {/* Header */}
         <div className="page-header">
           <div>
-            <h1 className="page-title">{getGreeting()}, Alex 👋</h1>
+            <h1 className="page-title">{greeting ? `${greeting}, Alex 👋` : 'Welcome, Alex 👋'}</h1>
             <p className="page-subtitle">
-              Here&apos;s your financial overview for {getCurrentMonthLabel()}
+              Here&apos;s your financial overview {monthLabel ? `for ${monthLabel}` : ''}
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -57,7 +96,7 @@ export default function DashboardPage() {
                 color: 'var(--outline)',
               }}
             >
-              📅 {new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' })}
+              {shortDate ? `📅 ${shortDate}` : ''}
             </div>
           </div>
         </div>

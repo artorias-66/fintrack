@@ -1,10 +1,8 @@
 # 💎 FinTrack — Personal Finance Dashboard
 
-A premium personal finance tracker built as a take-home assignment. Track income, expenses, and get smart rule-based insights — all wrapped in an elegant glassmorphism UI.
+A premium personal finance tracker. Track income, expenses, and get smart rule-based insights — wrapped in an elegant glassmorphism UI backed by **PostgreSQL**.
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-black?style=for-the-badge&logo=vercel)](https://your-vercel-url.vercel.app)
-
-![FinTrack Dashboard Preview](https://via.placeholder.com/1200x600/0a0f1e/6366f1?text=FinTrack+Dashboard)
 
 ---
 
@@ -15,36 +13,58 @@ A premium personal finance tracker built as a take-home assignment. Track income
 | **Add Transactions** | Log income or expenses with amount, category, type, date, and optional note |
 | **Filter & Search** | Filter by category, date range, or free-text search |
 | **Summary Cards** | Total income, total expenses, net balance, and top spending category |
-| **Spending Chart** | Beautiful animated donut chart showing spending breakdown by category |
-| **Smart Insights** | 7 rule-based financial observations (overspending alerts, savings rate, etc.) |
-| **Persistent Storage** | All data saved to `localStorage` — no backend needed |
-| **Seed Data** | Pre-loaded with 10 realistic transactions for instant demonstration |
+| **Spending Chart** | Animated donut chart showing spending breakdown by category |
+| **Smart Insights** | 7 rule-based financial observations (overspending, savings rate, etc.) |
+| **PostgreSQL Backend** | All data persisted in Neon serverless Postgres via Next.js API routes |
+| **Seed Data** | Auto-seeded with 10 realistic transactions on first run |
 
 ---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js 18+ 
+- Node.js 18+
 - npm / yarn / pnpm
+- A free [Neon](https://neon.tech) account (PostgreSQL)
 
-### Installation
+### 1. Clone and install
 
 ```bash
-# Clone the repository
 git clone https://github.com/your-username/fintrack.git
 cd fintrack
-
-# Install dependencies
 npm install
+```
 
-# Start development server
+### 2. Set up PostgreSQL (Neon — free)
+
+1. Go to [neon.tech](https://neon.tech) and sign up for free
+2. Create a new project (e.g. `fintrack`)
+3. From the project dashboard, copy the **Connection String** (it looks like `postgres://user:pass@host/dbname?sslmode=require`)
+
+### 3. Configure environment variables
+
+```bash
+# Create your local env file
+cp .env.example .env.local
+```
+
+Open `.env.local` and paste your connection string:
+
+```env
+DATABASE_URL=postgres://user:password@host/dbname?sslmode=require
+```
+
+> **Note:** `.env.local` is gitignored. Never commit real credentials.
+
+### 4. Start the dev server
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000). The database table and seed data are created automatically on first request.
 
-### Build for Production
+### Build for production
 
 ```bash
 npm run build
@@ -59,9 +79,9 @@ npm start
 |---|---|
 | Framework | [Next.js 15](https://nextjs.org/) (App Router, TypeScript) |
 | Styling | Vanilla CSS with a custom glassmorphism design system |
+| Database | [Neon](https://neon.tech) — serverless PostgreSQL |
+| DB Driver | [`postgres`](https://www.npmjs.com/package/postgres) npm package |
 | Charts | [Chart.js](https://www.chartjs.org/) + react-chartjs-2 |
-| Storage | Browser `localStorage` (zero-dependency) |
-| Fonts | [Inter](https://fonts.google.com/specimen/Inter) via Google Fonts |
 | Hosting | [Vercel](https://vercel.com) |
 
 ---
@@ -71,66 +91,82 @@ npm start
 ```
 src/
 ├── app/
-│   ├── layout.tsx          # Root layout with SEO metadata
-│   ├── page.tsx            # Redirects to /dashboard
-│   ├── globals.css         # Full glassmorphism design system
-│   ├── dashboard/
-│   │   └── page.tsx        # Main dashboard: KPIs + Chart + Insights
-│   └── transactions/
-│       └── page.tsx        # Transactions list + filter + add modal
+│   ├── layout.tsx                    # Root layout + SEO metadata
+│   ├── page.tsx                      # Redirects to /dashboard
+│   ├── globals.css                   # Glassmorphism design system
+│   ├── api/
+│   │   └── transactions/
+│   │       ├── route.ts              # GET (list) + POST (create)
+│   │       └── [id]/route.ts         # DELETE by id
+│   ├── dashboard/page.tsx            # KPIs + donut chart + insights
+│   └── transactions/page.tsx         # List + filters + add modal
 ├── components/
-│   ├── Sidebar.tsx         # Left navigation sidebar
-│   ├── KpiCard.tsx         # Animated KPI stat card
-│   ├── DonutChart.tsx      # Chart.js donut visualization
-│   ├── InsightCard.tsx     # Rule-based insight display
-│   ├── TransactionModal.tsx # Add transaction form modal
-│   ├── TransactionRow.tsx  # Single transaction list item
-│   └── FilterBar.tsx       # Filters: category + date range + search
+│   ├── Sidebar.tsx / KpiCard.tsx / DonutChart.tsx
+│   ├── InsightCard.tsx / TransactionModal.tsx
+│   ├── TransactionRow.tsx / FilterBar.tsx
 ├── lib/
-│   ├── types.ts            # TypeScript interfaces & enums
-│   ├── storage.ts          # localStorage CRUD + seed data
-│   └── insights.ts         # Rule-based insight engine + summary
+│   ├── db.ts                         # Postgres singleton + initDb()
+│   ├── types.ts                      # TypeScript interfaces
+│   └── insights.ts                   # Rule-based engine + summary
 └── hooks/
-    └── useTransactions.ts  # Shared state management hook
+    └── useTransactions.ts            # fetch-based state management
 ```
+
+---
+
+## 🗄️ Database Schema
+
+```sql
+CREATE TABLE IF NOT EXISTS transactions (
+  id          TEXT PRIMARY KEY,
+  amount      INTEGER NOT NULL CHECK (amount > 0),
+  category    TEXT NOT NULL,
+  type        TEXT NOT NULL CHECK (type IN ('income', 'expense')),
+  date        TEXT NOT NULL,
+  note        TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+
+The table is created automatically on first API call via `initDb()` in `src/lib/db.ts`.
+
+---
+
+## 🌐 Deployment (Vercel + Neon)
+
+### Option A — Vercel + Neon Integration (easiest)
+
+1. Push to GitHub
+2. Go to [vercel.com/new](https://vercel.com/new) → Import your repo
+3. In the Vercel project settings → **Storage** → **Connect Neon Database**  
+   *(This automatically adds `DATABASE_URL` as an environment variable)*
+4. Click **Deploy** ✅
+
+### Option B — Manual env var
+
+1. Push to GitHub and import to Vercel
+2. In Vercel project → **Settings → Environment Variables**
+3. Add `DATABASE_URL` = your Neon connection string
+4. Redeploy
 
 ---
 
 ## 🧠 Insight Rules Engine
 
-The app generates up to 3 personalized insights based on your financial data:
+The app generates up to 3 personalized insights:
 
-1. **🚨 No Income** — Expenses logged but no income recorded
-2. **🔴 Overspending** — Expenses exceed income
-3. **⚠️ Low Savings Rate** — Saving less than 20% of income
-4. **🎉 Great Saver** — Saving 50%+ of income
-5. **💡 Category Spike** — One category > 40% of total expenses
-6. **📊 On Track** — Healthy savings rate (20–50%)
-7. **📝 No Data** — No transactions yet
-
----
-
-## 🎨 Design System
-
-Built using a custom **Glassmorphism** design system generated with Google Stitch:
-
-- **Background**: Deep Navy `#0A0F1E`
-- **Accents**: Electric Indigo `#6366F1` → Violet `#8B5CF6`
-- **Cards**: `backdrop-filter: blur(20px)` with `rgba(255,255,255,0.03)` fill
-- **Font**: [Inter](https://fonts.google.com/specimen/Inter)
-- **Animations**: Smooth entrance animations, hover lifts, chart transitions
-
----
-
-## 🌐 Deployment (Vercel)
-
-1. Push to GitHub
-2. Import the project in [Vercel](https://vercel.com/new)
-3. Set framework to **Next.js** (auto-detected)
-4. Click **Deploy** — done! ✅
+| Rule | Trigger |
+|---|---|
+| 🚨 No Income | Expenses logged but no income recorded |
+| 🔴 Overspending | Expenses exceed income |
+| ⚠️ Low Savings | Saving less than 20% of income |
+| 🎉 Great Saver | Saving 50%+ of income |
+| 💡 Category Spike | One category > 40% of total expenses |
+| 📊 On Track | Savings rate between 20–50% |
+| 📝 No Data | No transactions yet |
 
 ---
 
 ## 📄 License
 
-MIT — free to use and modify.
+MIT

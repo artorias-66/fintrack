@@ -13,7 +13,7 @@ function formatINR(amount: number): string {
 }
 
 export default function TransactionsPage() {
-  const { transactions, summary, isLoaded, addTransaction, removeTransaction } = useTransactions();
+  const { transactions, summary, isLoaded, error, addTransaction, removeTransaction } = useTransactions();
 
   // Modal state
   const [showModal, setShowModal] = useState(false);
@@ -50,6 +50,25 @@ export default function TransactionsPage() {
     <div className="app-layout">
       <Sidebar />
       <main className="main-content">
+        {/* DB Error Banner */}
+        {error && (
+          <div style={{
+            padding: '12px 20px',
+            marginBottom: '24px',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--error-bg)',
+            border: '1px solid rgba(248,113,113,0.3)',
+            color: 'var(--error)',
+            fontSize: '13px',
+            fontWeight: 500,
+            display: 'flex',
+            gap: '10px',
+            alignItems: 'center',
+          }}>
+            <span>🔴</span>
+            <span>{error}</span>
+          </div>
+        )}
         {/* Header */}
         <div className="page-header">
           <div>
