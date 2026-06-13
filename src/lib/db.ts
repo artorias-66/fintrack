@@ -35,7 +35,7 @@ function getConnection() {
 
 // Lazy getter — connection is only created when first SQL query runs,
 // NOT at module import time (avoids build-time errors without DATABASE_URL)
-const sql = new Proxy({} as ReturnType<typeof postgres>, {
+const sql = new Proxy(function () {} as unknown as ReturnType<typeof postgres>, {
   get(_target, prop) {
     const conn = getConnection();
     const value = (conn as unknown as Record<string | symbol, unknown>)[prop];
