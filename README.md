@@ -2,7 +2,7 @@
 
 A premium personal finance tracker. Track income, expenses, and get smart rule-based insights — wrapped in an elegant glassmorphism UI backed by **PostgreSQL**.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-black?style=for-the-badge&logo=vercel)](https://your-vercel-url.vercel.app)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-black?style=for-the-badge&logo=vercel)](https://fintrack-six-jade.vercel.app/)
 
 ---
 
@@ -15,8 +15,9 @@ A premium personal finance tracker. Track income, expenses, and get smart rule-b
 | **Summary Cards** | Total income, total expenses, net balance, and top spending category |
 | **Spending Chart** | Animated donut chart showing spending breakdown by category |
 | **Smart Insights** | 7 rule-based financial observations (overspending, savings rate, etc.) |
+| **Authentication** | Secure user login via **Clerk** with strictly isolated personal data |
 | **PostgreSQL Backend** | All data persisted in Neon serverless Postgres via Next.js API routes |
-| **Seed Data** | Auto-seeded with 10 realistic transactions on first run |
+| **Smart Seed Data** | Auto-seeds 10 realistic demo transactions specifically for your account upon your first login |
 
 ---
 
